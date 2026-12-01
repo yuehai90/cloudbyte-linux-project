@@ -1,0 +1,82 @@
+CloudByte differences log: local VM vs EC2 deployment
+Author: Yuehai Sun
+Drafted: 1 December 2026
+
+1. DEFAULT USER
+
+Observation: The default login user on EC2 is ec2-user, with home directory
+/home/ec2-user. On the local VM, run with Vagrant on a Windows laptop, the
+equivalent was vagrant (/home/vagrant).
+
+Implication: Every absolute path in the cron entries now begins /home/ec2-user/...
+instead of /vagrant/.... Any script or scheduled job that hard-coded the old mount
+path has to be re-pathed for the host it runs on. The onboarded users (alice, bob,
+and the rest) are unaffected, because onboard-user.sh creates them independently of
+whoever the default login user happens to be.
+
+2. HOME DIRECTORY
+
+Observation: `pwd` on login returns /home/ec2-user. On the local VM it returned
+/home/vagrant.
+
+Implication: Every script and cron entry that names an absolute path under the old
+home has to be edited to point under /home/ec2-user. Paths written as $HOME, ~ or
+relative paths resolve correctly without edits, and the onboarded users' own home
+directories (/home/alice, /home/bob, ...) are left untouched.
+
+3. NO SHARED MOUNT
+
+Observation: `df -h` shows only the instance's own 8.0G root volume
+(/dev/nvme0n1p1 on /, 6.3G free), plus tmpfs filesystems and /boot/efi. There is
+no /vagrant mount from the laptop.
+
+Implication: On the local VM, files reached the guest for free through Vagrant's
+shared /vagrant folder, and every edit on the Windows laptop showed up instantly. On
+EC2 they arrive only when copied with scp, which makes a one-off copy, not a live
+sync. Every change has to be copied again, and the server runs only what was
+explicitly deployed to it. This isolates the deploy task from the laptop.
+
+4. TIME ZONE
+
+Observation: `timedatectl` reports "Time zone: n/a (UTC, +0000)" with NTP active
+and the clock synchronised. Local time and universal time are identical (08:28 UTC
+at the check, which was 09:28 in Munich). The local VM followed the laptop's time
+zone.
+
+Implication: `0 2 * * *` now means 02:00 UTC, which is 03:00 in Munich in winter
+(CET) and 04:00 in summer (CEST). The backup schedule therefore lines up with the
+UTC clock, not with the team's working hours, and its local time shifts with
+daylight saving. The schedule has to be converted deliberately, or pinned with
+CRON_TZ, and documented either way.
+
+5. CRONIE DEFAULT STATE
+
+Observation: `dnf list installed cronie` shows that cronie is not installed, so
+there is no crond service and no crontab command on the fresh instance.
+
+Implication: This was also true of the local VM at the start of Section 4, so the
+gap comes from the minimal Amazon Linux 2023 image, not from EC2. "Minimal by
+default" means nothing beyond the base OS can be assumed. Provisioning must install
+and enable it explicitly (`sudo dnf install -y cronie && sudo systemctl enable
+--now crond`) before any crontab is loaded.
+
+6. CPU ARCHITECTURE
+
+Observation: `uname -m` returns x86_64, the same architecture as the local Vagrant
+VM on the Windows laptop.
+
+Implication: Scripts, packages and any tools tested on the local VM run on EC2
+without architecture-specific changes, so no separate builds or downloads are
+needed.
+
+7. OPERATING SYSTEM AND ADMIN GROUPS
+
+Observation: `/etc/os-release` shows Amazon Linux 2023 (2023.12.20261127, support
+until 2029-06-30), the same OS family as the local VM. `id` shows uid 1000 in the
+wheel, adm and systemd-journal groups, the same admin shape as the local default
+user.
+
+Implication: dnf commands, package names, systemd units and sudo via the wheel group
+all work exactly as rehearsed locally, so none of the setup steps need rewriting
+for the OS. The differences to manage on EC2 come from the environment (user, home
+path, mount, time zone), not from the operating system or the hardware.
