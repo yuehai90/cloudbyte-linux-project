@@ -184,5 +184,6 @@ running, and logged-in users. It adds an alert when the root disk is over 80%
 full, when there are zombie processes, or when one of the two services is
 down. Reports older than 7 days are moved to an archive folder. It runs every
 2 hours from root cron on EC2.
+<img width="810" height="721" alt="system-health" src="https://github.com/user-attachments/assets/5071e4dc-ee0b-4a14-b678-8f45ce40ad65" />
 
 Self-check: `verify-health.sh`
