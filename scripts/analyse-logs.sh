@@ -4,6 +4,7 @@
 # Created: 2026-12-02
 # Purpose: Build a three-section report from /logs/cloudbyte-app.log, saved to
 #          /logs/reports/log-analysis-<timestamp>.txt and printed to screen.
+# Usage: sudo bash analyse-logs.sh   (no arguments; run log-generator.sh first)
 
 set -eo pipefail
 

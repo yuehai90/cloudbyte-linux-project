@@ -4,7 +4,7 @@
 # Created: 2026-12-03
 # Purpose: Capture uptime/load, memory, disk, the top processes, service status,
 #          and logged-in users; format with printf; write to /logs/health-reports/
-#          and print it. (Alerts and archiving added in later steps.)
+#          and print it.
 # Usage:   sudo bash system-health.sh
 
 set -eo pipefail

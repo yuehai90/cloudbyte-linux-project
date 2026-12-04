@@ -1,7 +1,7 @@
 #!/bin/bash
 # onboard-user.sh: CloudByte Solutions onboarding automation
 # Author: Yuehai Sun
-# Created: 25.11.2026
+# Created: 2026-11-25
 # Purpose: Create a new user, set a temporary password, add them to a
 #          team group, and force a password change on first login.
 # Usage: sudo bash onboard-user.sh                       # interactive
